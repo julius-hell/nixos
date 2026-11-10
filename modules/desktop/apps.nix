@@ -11,7 +11,9 @@
   environment.systemPackages = with pkgs; [
     bambu-studio
     brave
-    discord
+    curseforge
+    # Discord reads hotkeys through X11 XInput2, so it must run on XWayland despite NIXOS_OZONE_WL
+    (discord.override { commandLineArgs = "--ozone-platform=x11"; })
     easyeffects
     gridcraft
     herdr

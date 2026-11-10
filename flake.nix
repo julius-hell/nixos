@@ -10,6 +10,11 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # CurseForge AppImage, exposed as pkgs.curseforge via its overlay
+    curseforge = {
+      url = "github:spitfire05/curseforge-appimage-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -18,6 +23,7 @@
       nixpkgs,
       nixpkgs-stable,
       sops-nix,
+      curseforge,
       ...
     }:
     let
@@ -32,6 +38,7 @@
         modules = [
           ./hosts/nixos
           sops-nix.nixosModules.sops
+          { nixpkgs.overlays = [ curseforge.overlays.default ]; }
         ];
       };
     };
