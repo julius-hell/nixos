@@ -1,10 +1,11 @@
-# Host "hermix": barebone headless QEMU VM with only the base modules (SSH, mDNS, bash)
+# Host "hermix": barebone headless QEMU VM with only the base modules (SSH, mDNS, bash) running Hermes Agent
 { pkgs, ... }:
 
 {
   imports = [
     ./hardware-configuration.nix
     ../../modules
+    ./hermes.nix
   ];
 
   boot.loader.systemd-boot.enable = true;

@@ -1,9 +1,20 @@
-# Secrets are encrypted to a single personal age key (not a host key), so the same
+# Secrets are encrypted to a personal age key (not a host key), so the same
 # config deploys to any machine that has the private key at /var/lib/sops-nix/key.txt.
 # The private key also lives in ~/.config/sops/age/keys.txt for editing, and in 1Password.
+#
+# Exception: secrets/hermix.yaml is encrypted to the personal key (for editing) and to
+# hermix's SSH host key, so hermix decrypts it without ever holding the personal key.
 keys:
   - &julius age1lsprdj65jqzkm27vlufj8mrw6xkdm8xd7qa3nn62dzcnyhdlv9ys8ppa73
+  # ssh-to-age of hermix:/etc/ssh/ssh_host_ed25519_key.pub (SHA256:rXDS9OOpr2hW04vji7bBhF24IHWLPw3U3woXuTUtDFI)
+  - &hermix age1d5lq2y7qydrcwazy0hz0uefj8xz6drgyks584xhmzwx2dkl2dspsc8knje
 creation_rules:
+  # First match wins, so the hermix rule must come before the general one
+  - path_regex: secrets/hermix\.yaml$
+    key_groups:
+      - age:
+          - *julius
+          - *hermix
   - path_regex: secrets/[^/]+\.yaml$
     key_groups:
       - age:

@@ -25,6 +25,9 @@
       url = "github:anomalyco/hex";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Hermes Agent and its NixOS module (used on hermix). Keeps its own nixpkgs pin,
+    # since upstream supports the flake only best-effort against that pin.
+    hermes-agent.url = "github:NousResearch/hermes-agent";
   };
 
   outputs =
@@ -36,20 +39,21 @@
       curseforge,
       opencode,
       hex,
+      hermes-agent,
       ...
     }:
     let
       system = "x86_64-linux";
 
-      # Build a NixOS system from ./hosts/<name> plus the modules shared by every host
+      # Build a NixOS system from ./hosts/<name>, the modules shared by every host and host-specific extras
       mkHost =
-        name:
+        name: extraModules:
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = {
             pkgs-stable = nixpkgs-stable.legacyPackages.${system};
           };
-          modules = [ ./hosts/${name} ] ++ sharedModules;
+          modules = [ ./hosts/${name} ] ++ sharedModules ++ extraModules;
         };
 
       sharedModules = [
@@ -92,8 +96,8 @@
     in
     {
       nixosConfigurations = {
-        nixos = mkHost "nixos";
-        hermix = mkHost "hermix";
+        nixos = mkHost "nixos" [ ];
+        hermix = mkHost "hermix" [ hermes-agent.nixosModules.default ];
       };
     };
 }
