@@ -12,6 +12,10 @@
 
   networking.hostName = "hermix";
 
+  # Accept store paths built elsewhere, so the desktop can build and deploy hermix
+  # (nixos-rebuild --target-host); julius already has sudo, so this grants nothing new
+  nix.settings.trusted-users = [ "julius" ];
+
   # Git is otherwise configured in dev/, which this host doesn't import
   environment.systemPackages = [ pkgs.git ];
 
