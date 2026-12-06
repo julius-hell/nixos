@@ -82,6 +82,8 @@
 
     fnm # Node version manager (shell hook in shell/default.nix)
     pnpm
+    gnumake
+    gcc
 
     python3 # also needed by the herdr-lazygit plugin
     dotnet-sdk_10
@@ -92,7 +94,8 @@
     freelens-bin
     awscli2
     firebase-tools
-    pkgs-stable.azure-cli # broken on unstable (python fabric), taken from stable
+    # Package the Azure DevOps extension into the CLI instead of installing it imperatively.
+    (pkgs-stable.azure-cli.withExtensions [ pkgs-stable.azure-cli.extensions.azure-devops ])
     terraform # unfree (BSL), allowed in core/nix.nix
 
     bruno # API client

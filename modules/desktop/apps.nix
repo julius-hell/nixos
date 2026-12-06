@@ -9,7 +9,6 @@
   };
 
   environment.systemPackages = with pkgs; [
-    bambu-studio
     brave
     curseforge
     # Discord reads hotkeys through X11 XInput2, so it must run on XWayland despite NIXOS_OZONE_WL
@@ -17,9 +16,14 @@
     easyeffects
     gridcraft
     herdr
+    (callPackage ../../packages/herdr-app.nix { })
+    (callPackage ../../packages/herdr-core.nix { })
+    obsidian
+    rpi-imager
     spotify
     teams-for-linux
     thunderbird
+    telegram-desktop
   ];
 
   # Run EasyEffects in the background (no window) for the whole graphical session (started by UWSM)

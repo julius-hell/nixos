@@ -1,5 +1,5 @@
 # zsh as login shell, plus the CLI tools and integrations used interactively
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   # The modules below add their init lines to interactive zsh
@@ -20,6 +20,10 @@
 
       # fnm: switch Node versions per project (.nvmrc / .node-version) on cd
       eval "$(${pkgs.fnm}/bin/fnm env --use-on-cd --shell zsh)"
+
+      # Some app-hosted terminals reorder PATH after NixOS initializes it.
+      # Keep the setuid wrappers ahead of the unprivileged sudo in system packages.
+      export PATH="${config.security.wrapperDir}:$PATH"
     '';
     shellAliases = {
       nano = "nvim";
@@ -57,6 +61,7 @@
     bat
     btop
     dnsutils # nslookup, dig and host
+    openssl
     unzip
     zip
     yadm # dotfiles

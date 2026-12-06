@@ -15,6 +15,16 @@
       url = "github:spitfire05/curseforge-appimage-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # OpenCode CLI and desktop from the upstream development branch
+    opencode = {
+      url = "github:anomalyco/opencode";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Local voice dictation app and its NixOS module
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -24,6 +34,8 @@
       nixpkgs-stable,
       sops-nix,
       curseforge,
+      opencode,
+      hex,
       ...
     }:
     let
@@ -38,7 +50,41 @@
         modules = [
           ./hosts/nixos
           sops-nix.nixosModules.sops
-          { nixpkgs.overlays = [ curseforge.overlays.default ]; }
+          hex.nixosModules.hex
+          { programs.hex.enable = true; }
+          {
+            nixpkgs.overlays = [
+              curseforge.overlays.default
+              opencode.overlays.default
+              # The upstream dependency hash does not match this revision with our nixpkgs.
+              # Drop this workaround when updating OpenCode.
+              (final: prev: {
+                opencode =
+                  if prev.opencode.version == "2.2.7+3d308ea" then
+                    prev.opencode.override {
+                      node_modules = prev.opencode.node_modules.override {
+                        hash = "sha256-d+WXBzkU1bZnWB+Ws1a2X/PXBZPW/DXQwTAxMWim0jE=";
+                      };
+                    }
+                  else
+                    prev.opencode;
+                opencode-desktop =
+                  let
+                    desktop = prev.opencode-desktop.override { opencode = final.opencode; };
+                  in
+                  if prev.opencode.version == "2.2.7+3d308ea" then
+                    desktop.overrideAttrs (old: {
+                      postPatch = old.postPatch + ''
+                        substituteInPlace packages/desktop/script/build.ts \
+                          --replace-fail 'const cli = path.resolve(dir, "../cli/dist")' \
+                                         'const cli = process.env.OPENCODE_CLI_DIST ?? path.resolve(dir, "../cli/dist")'
+                      '';
+                    })
+                  else
+                    desktop;
+              })
+            ];
+          }
         ];
       };
     };
