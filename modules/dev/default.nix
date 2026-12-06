@@ -57,6 +57,14 @@
   };
   environment.localBinInPath = true;
 
+  # fnm: switch Node versions per project (.nvmrc / .node-version) on cd
+  programs.zsh.interactiveShellInit = ''
+    eval "$(${pkgs.fnm}/bin/fnm env --use-on-cd --shell zsh)"
+  '';
+
+  # Run unpatched prebuilt binaries (npm deps like esbuild/playwright, nvm-style downloads)
+  programs.nix-ld.enable = true;
+
   # Per-project dev shells: auto-load `use flake` from .envrc (nix-direnv included)
   programs.direnv.enable = true;
 
@@ -80,7 +88,7 @@
     lazygit
     gh # GitHub CLI
 
-    fnm # Node version manager (shell hook in shell/default.nix)
+    fnm # Node version manager (use-on-cd hook above)
     pnpm
     gnumake
     gcc

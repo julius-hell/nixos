@@ -1,4 +1,4 @@
-# CUPS printing and SANE scanning with the HP OfficeJet 5742 over WiFi (mDNS via Avahi, see core/networking.nix)
+# CUPS printing and SANE scanning with the HP OfficeJet 5742 over WiFi (mDNS via Avahi, see services/avahi.nix)
 { pkgs, ... }:
 
 {

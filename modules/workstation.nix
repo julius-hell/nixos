@@ -1,4 +1,4 @@
-# Graphical workstation on top of the base modules: desktop, dev tooling, secrets and home services
+# Graphical workstation on top of the base modules: desktop, dev tooling, shell, secrets and home services
 {
   imports = [
     ./core/secrets.nix
@@ -10,5 +10,7 @@
     ./services/backup.nix
     ./services/printing.nix
     ./services/storage.nix
+    ./services/tailscale.nix
+    ./shell
   ];
 }

@@ -1,4 +1,4 @@
-# Host "hermix": headless QEMU VM with only the base modules (SSH, Tailscale, shell)
+# Host "hermix": barebone headless QEMU VM with only the base modules (SSH, mDNS, bash)
 { pkgs, ... }:
 
 {
