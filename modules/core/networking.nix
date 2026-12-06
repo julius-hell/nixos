@@ -2,13 +2,6 @@
 
 {
   networking.networkmanager.enable = true;
-  networking.networkmanager.settings."connection-wake-on-lan" = {
-    "match-device" = "interface-name:enp8s0";
-    "ethernet.wake-on-lan" = 64; # Magic packet
-  };
-
-  # NetworkManager tray applet (systemd user service in the graphical session)
-  programs.nm-applet.enable = true;
 
   # Tailscale daemon (run `sudo tailscale up` once to log in)
   services.tailscale = {

@@ -11,6 +11,9 @@
 
   services.xserver.enable = true;
 
+  # NetworkManager tray applet (systemd user service in the graphical session)
+  programs.nm-applet.enable = true;
+
   # Graphical login screen, defaulting to the Hyprland (UWSM) session
   services.displayManager = {
     sddm = {

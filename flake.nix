@@ -40,52 +40,60 @@
     }:
     let
       system = "x86_64-linux";
+
+      # Build a NixOS system from ./hosts/<name> plus the modules shared by every host
+      mkHost =
+        name:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          specialArgs = {
+            pkgs-stable = nixpkgs-stable.legacyPackages.${system};
+          };
+          modules = [ ./hosts/${name} ] ++ sharedModules;
+        };
+
+      sharedModules = [
+        sops-nix.nixosModules.sops
+        hex.nixosModules.hex
+        {
+          nixpkgs.overlays = [
+            curseforge.overlays.default
+            opencode.overlays.default
+            # The upstream dependency hash does not match this revision with our nixpkgs.
+            # Drop this workaround when updating OpenCode.
+            (final: prev: {
+              opencode =
+                if prev.opencode.version == "2.2.7+3d308ea" then
+                  prev.opencode.override {
+                    node_modules = prev.opencode.node_modules.override {
+                      hash = "sha256-d+WXBzkU1bZnWB+Ws1a2X/PXBZPW/DXQwTAxMWim0jE=";
+                    };
+                  }
+                else
+                  prev.opencode;
+              opencode-desktop =
+                let
+                  desktop = prev.opencode-desktop.override { opencode = final.opencode; };
+                in
+                if prev.opencode.version == "2.2.7+3d308ea" then
+                  desktop.overrideAttrs (old: {
+                    postPatch = old.postPatch + ''
+                      substituteInPlace packages/desktop/script/build.ts \
+                        --replace-fail 'const cli = path.resolve(dir, "../cli/dist")' \
+                                       'const cli = process.env.OPENCODE_CLI_DIST ?? path.resolve(dir, "../cli/dist")'
+                    '';
+                  })
+                else
+                  desktop;
+            })
+          ];
+        }
+      ];
     in
     {
-      nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = {
-          pkgs-stable = nixpkgs-stable.legacyPackages.${system};
-        };
-        modules = [
-          ./hosts/nixos
-          sops-nix.nixosModules.sops
-          hex.nixosModules.hex
-          { programs.hex.enable = true; }
-          {
-            nixpkgs.overlays = [
-              curseforge.overlays.default
-              opencode.overlays.default
-              # The upstream dependency hash does not match this revision with our nixpkgs.
-              # Drop this workaround when updating OpenCode.
-              (final: prev: {
-                opencode =
-                  if prev.opencode.version == "2.2.7+3d308ea" then
-                    prev.opencode.override {
-                      node_modules = prev.opencode.node_modules.override {
-                        hash = "sha256-d+WXBzkU1bZnWB+Ws1a2X/PXBZPW/DXQwTAxMWim0jE=";
-                      };
-                    }
-                  else
-                    prev.opencode;
-                opencode-desktop =
-                  let
-                    desktop = prev.opencode-desktop.override { opencode = final.opencode; };
-                  in
-                  if prev.opencode.version == "2.2.7+3d308ea" then
-                    desktop.overrideAttrs (old: {
-                      postPatch = old.postPatch + ''
-                        substituteInPlace packages/desktop/script/build.ts \
-                          --replace-fail 'const cli = path.resolve(dir, "../cli/dist")' \
-                                         'const cli = process.env.OPENCODE_CLI_DIST ?? path.resolve(dir, "../cli/dist")'
-                      '';
-                    })
-                  else
-                    desktop;
-              })
-            ];
-          }
-        ];
+      nixosConfigurations = {
+        nixos = mkHost "nixos";
+        hermix = mkHost "hermix";
       };
     };
 }
