@@ -30,6 +30,13 @@
     hermes-agent.url = "github:NousResearch/hermes-agent";
     # Declarative Flatpak installs (services.flatpak.packages)
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
+    # macOS system configuration (julius-mbp). Gets its own Nixpkgs: nix-darwin master must match the
+    # Nixpkgs release, and nixpkgs-unstable only advances once the darwin binaries are cached.
+    nixpkgs-darwin.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    nix-darwin = {
+      url = "github:nix-darwin/nix-darwin/master";
+      inputs.nixpkgs.follows = "nixpkgs-darwin";
+    };
   };
 
   outputs =
@@ -43,6 +50,7 @@
       hex,
       hermes-agent,
       nix-flatpak,
+      nix-darwin,
       ...
     }:
     let
@@ -87,6 +95,12 @@
       nixosConfigurations = {
         nixos = mkHost "nixos" [ nix-flatpak.nixosModules.nix-flatpak ];
         hermix = mkHost "hermix" [ hermes-agent.nixosModules.default ];
+      };
+
+      darwinConfigurations = {
+        julius-mbp = nix-darwin.lib.darwinSystem {
+          modules = [ ./hosts/julius-mbp ];
+        };
       };
     };
 }
