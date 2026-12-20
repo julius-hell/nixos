@@ -28,6 +28,7 @@
       cat = "bat";
       lg = "lazygit";
       kustomize = "kubectl kustomize";
+      open = "xdg-open";
     };
   };
 
@@ -62,5 +63,6 @@
     unzip
     zip
     yadm # dotfiles
+    nvd # diff package versions between system generations
   ];
 }

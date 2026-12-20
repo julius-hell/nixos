@@ -28,6 +28,8 @@
     # Hermes Agent and its NixOS module (used on hermix). Keeps its own nixpkgs pin,
     # since upstream supports the flake only best-effort against that pin.
     hermes-agent.url = "github:NousResearch/hermes-agent";
+    # Declarative Flatpak installs (services.flatpak.packages)
+    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
   };
 
   outputs =
@@ -40,6 +42,7 @@
       opencode,
       hex,
       hermes-agent,
+      nix-flatpak,
       ...
     }:
     let
@@ -63,32 +66,18 @@
           nixpkgs.overlays = [
             curseforge.overlays.default
             opencode.overlays.default
-            # The upstream dependency hash does not match this revision with our nixpkgs.
-            # Drop this workaround when updating OpenCode.
+            # Upstream bumped the rune crate in packages/desktop/Cargo.lock without adding its
+            # hash to nix/hashes.json, so the desktop build falls back to a fake hash.
+            # Drop this once upstream's hashes.json covers rune#d2d41c9.
             (final: prev: {
-              opencode =
-                if prev.opencode.version == "2.2.7+3d308ea" then
-                  prev.opencode.override {
-                    node_modules = prev.opencode.node_modules.override {
-                      hash = "sha256-d+WXBzkU1bZnWB+Ws1a2X/PXBZPW/DXQwTAxMWim0jE=";
+              opencode-desktop = prev.opencode-desktop.override {
+                desktopHashes =
+                  nixpkgs.lib.recursiveUpdate (nixpkgs.lib.importJSON "${opencode}/nix/hashes.json").desktop
+                    {
+                      cargoGit."https://github.com/anomalyco/rune#d2d41c9504aca070b004753e93b6da496c8ed155" =
+                        "sha256-yMB8o+bAoelgTWytzFSAsG1vNpZBGVpPa3CXd9NJByQ=";
                     };
-                  }
-                else
-                  prev.opencode;
-              opencode-desktop =
-                let
-                  desktop = prev.opencode-desktop.override { opencode = final.opencode; };
-                in
-                if prev.opencode.version == "2.2.7+3d308ea" then
-                  desktop.overrideAttrs (old: {
-                    postPatch = old.postPatch + ''
-                      substituteInPlace packages/desktop/script/build.ts \
-                        --replace-fail 'const cli = path.resolve(dir, "../cli/dist")' \
-                                       'const cli = process.env.OPENCODE_CLI_DIST ?? path.resolve(dir, "../cli/dist")'
-                    '';
-                  })
-                else
-                  desktop;
+              };
             })
           ];
         }
@@ -96,7 +85,7 @@
     in
     {
       nixosConfigurations = {
-        nixos = mkHost "nixos" [ ];
+        nixos = mkHost "nixos" [ nix-flatpak.nixosModules.nix-flatpak ];
         hermix = mkHost "hermix" [ hermes-agent.nixosModules.default ];
       };
     };

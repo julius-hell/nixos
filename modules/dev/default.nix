@@ -100,7 +100,6 @@
     kubectl
     kubelogin # Azure AKS auth plugin for kubectl
     freelens-bin
-    awscli2
     firebase-tools
     # Package the Azure DevOps extension into the CLI instead of installing it imperatively.
     (pkgs-stable.azure-cli.withExtensions [ pkgs-stable.azure-cli.extensions.azure-devops ])

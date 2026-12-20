@@ -6,6 +6,13 @@
     "flakes"
   ];
 
+  # Cap local builds at 2 jobs x 8 threads and run them at idle priority,
+  # so compiling a big package from source can't freeze the desktop.
+  nix.settings.max-jobs = 2;
+  nix.settings.cores = 8;
+  nix.daemonCPUSchedPolicy = "idle";
+  nix.daemonIOSchedClass = "idle";
+
   nixpkgs.config.allowUnfree = true;
 
   # Work around missing zstd build dependencies in the pinned nixpkgs fnm package.
