@@ -62,6 +62,7 @@
         nixpkgs.lib.nixosSystem {
           inherit system;
           specialArgs = {
+            inherit hermes-agent;
             pkgs-stable = nixpkgs-stable.legacyPackages.${system};
           };
           modules = [ ./hosts/${name} ] ++ sharedModules ++ extraModules;

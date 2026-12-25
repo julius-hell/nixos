@@ -3,11 +3,22 @@
 #
 # Settings live here (config.yaml is managed by Nix; `hermes config set` is blocked).
 # Runtime state (memories, skills, cron jobs, sessions) lives in /var/lib/hermes and is not in Nix.
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  hermes-agent,
+  ...
+}:
 
 let
   # Encrypted to the personal age key and hermix's SSH host key only (see .sops.yaml)
   sopsFile = ../../secrets/hermix.yaml;
+
+  # Upstream's flake doesn't set a version (Hermes reports v0.0.0), so supply it from
+  # hermes-version.json. Update Hermes with ./update-hermes.sh to keep both in step.
+  hermesPackage = hermes-agent.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  release = lib.importJSON ./hermes-version.json;
 in
 {
   sops.secrets = {
@@ -19,6 +30,11 @@ in
 
   services.hermes-agent = {
     enable = true;
+    package =
+      if release.rev == hermes-agent.rev then
+        hermesPackage.override { inherit (release) version distance; }
+      else
+        lib.warn "hermes-version.json is outdated, run hosts/hermix/update-hermes.sh --stamp-only" hermesPackage;
     # CLI on PATH, sharing HERMES_HOME (sessions, skills, cron) with the gateway service
     addToSystemPackages = true;
     environmentFiles = [ config.sops.secrets.hermes-env.path ];
